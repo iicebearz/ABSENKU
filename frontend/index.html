@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ABSENKU — Sistem Absensi Kantor</title>
+<link href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5.0.0/index.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@fontsource/space-mono@5.0.0/index.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+
+</head>
+<body>
+
+<div id="loginPage">
+  <div class="login-card">
+    <div class="brand">
+      <div class="brand-logo"><span class="material-symbols-rounded">punch_clock</span></div>
+      <h1>ABSENKU</h1>
+    </div>
+    <div class="brand-sub mono">SISTEM ABSENSI KARYAWAN // REV 2.0</div>
+    <div class="login-clock mono" id="loginClock">00:00:00</div>
+    <div class="login-date mono" id="loginDate">—</div>
+    <div id="loginError" style="display:none;padding:10px;margin-bottom:14px;background:var(--accent);color:#fff;border:3px solid var(--ink);font-weight:700;font-size:13px;font-family:'Space Mono',monospace;text-transform:uppercase"></div>
+    <div class="field">
+      <label>USERNAME</label>
+      <input type="text" id="loginUser" placeholder="MISAL: BUDI.SANTOSO" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div class="field">
+      <label>PASSWORD</label>
+      <div class="password-wrap">
+        <input type="password" id="loginPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+        <button type="button" class="toggle-pass" onclick="togglePassword('loginPass', this)" tabindex="-1"><span class="material-symbols-rounded">visibility_off</span></button>
+      </div>
+    </div>
+    <button class="btn btn-block btn-pink" id="loginBtn" onclick="doLogin()">
+      <span class="material-symbols-rounded">login</span> [ MASUK ]
+    </button>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn btn-block btn-ghost" onclick="openModal('modalRegister')">
+        <span class="material-symbols-rounded">person_add</span> DAFTAR
+      </button>
+      <button class="btn btn-block btn-ghost" onclick="openModal('modalForgotPass')">
+        <span class="material-symbols-rounded">lock_reset</span> LUPA PASSWORD
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="app">
+  <div class="topbar">
+    <button class="icon-btn menu-toggle" onclick="toggleSidebar()"><span class="material-symbols-rounded">menu</span></button>
+    <div class="brand">
+      <div class="brand-logo"><span class="material-symbols-rounded">punch_clock</span></div>
+      <h1>ABSENKU</h1>
+    </div>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="notifBtn" onclick="toggleDrawer()" title="Notifikasi">
+      <span class="material-symbols-rounded">notifications</span>
+      <span class="badge" id="notifBadge">0</span>
+    </button>
+    <div class="user-chip" onclick="showProfile()" style="cursor:pointer" title="Lihat Profil">
+      <div class="avatar" id="userAvatar">S</div>
+      <div>
+        <div id="userName" style="line-height:1">Supervisor</div>
+        <div class="mono" id="userRole" style="font-size:10px">SUPERVISOR</div>
+      </div>
+    </div>
+    <button class="icon-btn" onclick="doLogout()" title="Logout"><span class="material-symbols-rounded">logout</span></button>
+  </div>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div id="navContainer"></div>
+      <div class="sep"></div>
+      <div class="small mono" style="padding:6px 10px">© 2025 ABSENKU // REV 2.0</div>
+    </aside>
+
+    <main class="main">
+      <section class="page" id="page-dashboard">
+        <div class="page-head">
+          <div><div class="page-title">DASHBOARD ABSENSI<span class="sub">RINGKASAN KEHADIRAN KARYAWAN // 1 BULAN</span></div></div>
+          <div class="row">
+            <button class="btn btn-ghost btn-sm" onclick="prevMonth()"><span class="material-symbols-rounded">chevron_left</span></button>
+            <div class="month-picker-wrap">
+              <button class="btn btn-ghost btn-sm" id="monthPickerBtn" onclick="toggleMonthPicker()"><span class="material-symbols-rounded">calendar_month</span> <span id="monthPickerLabel">BULAN INI</span></button>
+              <div class="month-picker-popup" id="monthPickerPopup">
+                <div class="small" style="font-weight:700;margin-bottom:8px">PILIH BULAN</div>
+                <div class="month-picker-grid" id="monthPickerGrid"></div>
+              </div>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="nextMonth()"><span class="material-symbols-rounded">chevron_right</span></button>
+            <button class="btn btn-green" onclick="exportCSV()"><span class="material-symbols-rounded">download</span> EXPORT</button>
+          </div>
+        </div>
+          <div class="grid grid-4">
+          <div class="stat yellow"><div class="label">TOTAL KARYAWAN</div><div class="value">24</div><div class="delta">+2 BULAN INI</div></div>
+          <div class="stat green"><div class="label">HADIR HARI INI</div><div class="value">19</div><div class="delta">79% KEHADIRAN</div></div>
+          <div class="stat orange"><div class="label">TERLAMBAT</div><div class="value">3</div><div class="delta">&gt; 5 MENIT</div></div>
+          <div class="stat pink"><div class="label">PENGAJUAN PENDING</div><div class="value">5</div><div class="delta">PERLU REVIEW</div></div>
+        </div>
+        <div class="grid" style="grid-template-columns:2fr 1fr;gap:16px">
+          <div class="card">
+            <h3><span class="material-symbols-rounded">calendar_month</span> KALENDER ABSENSI FEBRUARI 2025</h3>
+            <div class="cal" id="calendar"></div>
+            <div class="row" style="margin-top:10px;font-size:11px;font-family:'Space Mono',monospace">
+              <span><span style="display:inline-block;width:10px;height:10px;background:var(--green);border:1.5px solid var(--ink)"></span> Hadir</span>
+              <span><span style="display:inline-block;width:10px;height:10px;background:var(--orange);border:1.5px solid var(--ink)"></span> Telat</span>
+              <span><span style="display:inline-block;width:10px;height:10px;background:var(--blue);border:1.5px solid var(--ink)"></span> Izin</span>
+              <span><span style="display:inline-block;width:10px;height:10px;background:var(--purple);border:1.5px solid var(--ink)"></span> Sakit</span>
+              <span><span style="display:inline-block;width:10px;height:10px;background:var(--red);border:1.5px solid var(--ink)"></span> Alpha</span>
+            </div>
+          </div>
+          <div class="card">
+            <h3><span class="material-symbols-rounded">bar_chart</span> KEHADIRAN MINGGUAN</h3>
+            <div class="bars" id="weeklyBars"></div>
+            <div class="bars-x" id="weeklyX"></div>
+            <div class="sep"></div>
+            <div id="monthSummary" class="small mono">RATA-RATA: <b>82%</b> KEHADIRAN<br>TARGET: 90%</div>
+          </div>
+        </div>
+          <div class="card">
+            <h3><span class="material-symbols-rounded">schedule</span> STATUS REAL-TIME HARI INI</h3>
+          <div class="toolbar">
+            <div class="search-box"><span class="material-symbols-rounded">search</span><input placeholder="CARI KARYAWAN..."></div>
+            <button class="btn btn-ghost btn-sm"><span class="material-symbols-rounded">filter_alt</span> FILTER</button>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>USERNAME</th><th>NAMA</th><th>ROLE</th><th>CHECK-IN</th><th>STATUS</th><th>AKSI</th></tr></thead>
+              <tbody id="liveTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-hostlive">
+        <div class="page-head">
+          <div class="page-title">JADWAL HOST LIVE<span class="sub">KELOLA SESI LIVE STREAMING HOST</span></div>
+          <div id="hostliveActions"></div>
+        </div>
+        <div class="grid grid-2">
+          <div class="card">
+            <h3><span class="material-symbols-rounded">wb_sunny</span> SESI 1 — 09:00 S/D 12:00</h3>
+            <div id="sesi1List"></div>
+          </div>
+          <div class="card">
+            <h3><span class="material-symbols-rounded">nights_stay</span> SESI 2 — 13:00 S/D 16:00</h3>
+            <div id="sesi2List"></div>
+          </div>
+        </div>
+          <div class="card">
+            <h3><span class="material-symbols-rounded">play_circle</span> KONTROL SESI LIVE (MONITOR)</h3>
+          <div class="grid grid-2">
+            <div class="session-card">
+              <h4><span class="material-symbols-rounded">radio_button_checked</span> SESI 1 (3 JAM)</h4>
+              <div class="session-meta" id="sesi1Time">00:00:00 / 03:00:00</div>
+              <div class="progress"><span id="sesi1Progress" style="width:0%"></span></div>
+              <div class="row" style="margin-top:10px">
+                <button class="btn btn-green btn-sm" onclick="startSession(1)"><span class="material-symbols-rounded">play_arrow</span> MULAI</button>
+                <button class="btn btn-red btn-sm" onclick="stopSession(1)"><span class="material-symbols-rounded">stop</span> STOP</button>
+              </div>
+            </div>
+            <div class="session-card">
+              <h4><span class="material-symbols-rounded">radio_button_checked</span> SESI 2 (3 JAM)</h4>
+              <div class="session-meta" id="sesi2Time">00:00:00 / 03:00:00</div>
+              <div class="progress"><span id="sesi2Progress" style="width:0%"></span></div>
+              <div class="row" style="margin-top:10px">
+                <button class="btn btn-green btn-sm" onclick="startSession(2)"><span class="material-symbols-rounded">play_arrow</span> MULAI</button>
+                <button class="btn btn-red btn-sm" onclick="stopSession(2)"><span class="material-symbols-rounded">stop</span> STOP</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-absensi">
+        <div class="page-head">
+          <div class="page-title">ABSENSI KARYAWAN OFFICE<span class="sub">REKAP ABSENSI HARIAN & BULANAN</span></div>
+          <button class="btn btn-green" onclick="exportCSV()"><span class="material-symbols-rounded">file_download</span> EXPORT BULANAN</button>
+        </div>
+        <div class="card">
+          <div class="toolbar">
+            <input type="date" class="field" style="margin:0">
+            <select class="field" style="margin:0"><option>SEMUA STATUS</option><option>HADIR</option><option>TELAT</option><option>IZIN</option><option>SAKIT</option><option>ALPHA</option></select>
+            <div class="search-box"><span class="material-symbols-rounded">search</span><input placeholder="CARI NAMA / USERNAME"></div>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>TGL</th><th>USERNAME</th><th>NAMA</th><th>MASUK</th><th>PULANG</th><th>TOTAL</th><th>LEMBUR</th><th>STATUS</th></tr></thead>
+              <tbody id="absensiTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-pengajuan">
+        <div class="page-head">
+          <div class="page-title">PENGAJUAN KARYAWAN<span class="sub">IZIN · CUTI · SAKIT · TIDAK HADIR</span></div>
+        </div>
+        <div class="tabs" id="pengajuanTabs">
+          <button class="active" data-filter="all">SEMUA</button>
+          <button data-filter="pending">PENDING</button>
+          <button data-filter="approved">DISETUJUI</button>
+          <button data-filter="rejected">DITOLAK</button>
+        </div>
+        <div id="pengajuanList"></div>
+      </section>
+
+      <section class="page" id="page-supervisor-quest">
+        <div class="page-head">
+          <div class="page-title">MONITORING QUEST<span class="sub">PANTAU & BERIKAN TUGAS KE KARYAWAN OFFICE</span></div>
+          <div id="questActions"></div>
+        </div>
+        <div class="tabs" id="questFilterTabs">
+          <button class="active" data-filter="all">SEMUA</button>
+          <button data-filter="wait">BELUM SELESAI</button>
+          <button data-filter="progress">MENUNGGU</button>
+          <button data-filter="done">DONE</button>
+        </div>
+        <div id="supervisorQuestList"></div>
+      </section>
+
+      <section class="page" id="page-telat">
+        <div class="page-head">
+          <div class="page-title">KARYAWAN TERLAMBAT<span class="sub">DAFTAR KARYAWAN TELAT HARI INI</span></div>
+          <button class="btn btn-ghost" onclick="showToast('Notifikasi pengingat dikirim ke karyawan')"><span class="material-symbols-rounded">send</span> KIRIM PENGINGAT</button>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>#</th><th>USERNAME</th><th>NAMA</th><th>JAM ABSEN</th><th>TELAT</th><th>STATUS</th><th>AKSI</th></tr></thead>
+            <tbody id="telatTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="page" id="page-work-hours">
+        <div class="page-head">
+          <div><div class="page-title">JAM KERJA<span class="sub">ATUR WAKTU CHECK-IN & CHECK-OUT KARYAWAN</span></div></div>
+        </div>
+        <div class="grid" style="grid-template-columns:1fr 1fr">
+          <div class="card">
+            <h3><span class="material-symbols-rounded">schedule</span> PENGATURAN JAM KERJA</h3>
+            <div class="field">
+              <label>JAM MASUK (CHECK-IN)</label>
+              <input type="time" id="whCheckIn" value="09:00">
+            </div>
+            <div class="field">
+              <label>JAM SELESAI (CHECK-OUT)</label>
+              <input type="time" id="whCheckOut" value="17:00">
+            </div>
+            <div class="field">
+              <label>TOLERANSI KETERLAMBATAN (MENIT)</label>
+              <input type="number" id="whTolerance" value="5" min="0" max="60">
+            </div>
+            <button class="btn btn-pink" onclick="saveWorkHours()"><span class="material-symbols-rounded">save</span> SIMPAN</button>
+          </div>
+          <div class="card">
+            <h3><span class="material-symbols-rounded">info</span> KETERANGAN</h3>
+            <div style="padding:14px;border:3px solid var(--ink);margin-bottom:10px">
+              <div class="small" style="font-weight:700;margin-bottom:8px">JAM MASUK</div>
+              <div class="small" style="margin-bottom:4px">• Karyawan check-in <b>sebelum</b> jam ini → status <span class="tag hadir" style="font-size:9px;padding:1px 6px">HADIR</span></div>
+              <div class="small">• Karyawan check-in <b>setelah</b> jam ini + toleransi → status <span class="tag telat" style="font-size:9px;padding:1px 6px">TELAT</span> + notifikasi ke Supervisor</div>
+            </div>
+            <div style="padding:14px;border:3px solid var(--ink);margin-bottom:10px">
+              <div class="small" style="font-weight:700;margin-bottom:8px">JAM SELESAI</div>
+              <div class="small" style="margin-bottom:4px">• Karyawan check-out <b>setelah</b> jam ini → otomatis masuk <span class="tag orange" style="font-size:9px;padding:1px 6px">LEMBUR</span></div>
+              <div class="small">• Supervisor dapat notifikasi saat karyawan lembur</div>
+            </div>
+            <div id="whCurrentInfo" class="small mono" style="padding:8px;background:#FFD93D33;border:2px dashed var(--ink)"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-office-location">
+        <div class="page-head">
+          <div class="page-title">LOKASI KANTOR<span class="sub">ATUR GPS GEOFENCE UNTUK CHECK-IN</span></div>
+        </div>
+        <div class="grid" style="grid-template-columns:1fr 1fr">
+          <div class="card">
+            <h3><span class="material-symbols-rounded">location_on</span> PENGATURAN LOKASI KANTOR</h3>
+            <div class="field">
+              <label>NAMA LOKASI</label>
+              <input type="text" id="officeLocName" value="Kantor Pusat" placeholder="MISAL: KANTOR PUSAT">
+            </div>
+            <div class="grid grid-2">
+              <div class="field">
+                <label>LATITUDE</label>
+                <input type="number" id="officeLocLat" step="0.000001" placeholder="-6.2088">
+              </div>
+              <div class="field">
+                <label>LONGITUDE</label>
+                <input type="number" id="officeLocLng" step="0.000001" placeholder="106.8456">
+              </div>
+            </div>
+            <div class="field">
+              <label>RADIUS (METER)</label>
+              <input type="number" id="officeLocRadius" value="100" min="10" max="10000">
+            </div>
+            <div class="row" style="gap:8px">
+              <button class="btn btn-pink" onclick="saveOfficeLocation()"><span class="material-symbols-rounded">save</span> SIMPAN</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-users">
+        <div class="page-head">
+          <div class="page-title">KELOLA USER<span class="sub">DAFTAR, NONAKTIFKAN, & BERIKAN AKSES ADMIN</span></div>
+          <button class="btn btn-pink" onclick="openModal('modalAddUser')"><span class="material-symbols-rounded">person_add</span> TAMBAH USER</button>
+        </div>
+        <div class="card">
+          <div class="toolbar">
+            <div class="search-box"><span class="material-symbols-rounded">search</span><input id="userSearch" placeholder="CARI USER..." oninput="filterUsers()"></div>
+          </div>
+          <div class="small mono" style="margin-bottom:12px;padding:8px;background:#FFD93D33;border:2px dashed var(--ink)">
+            <span class="material-symbols-rounded" style="font-size:14px">info</span>
+            ROLE <b>ADMIN</b> HANYA BISA DIBERIKAN OLEH SUPERVISOR. ADMIN MENDAPAT AKSES TAMBAHAN: TAMBAH/UBAH JADWAL HOST LIVE & MONITORING QUEST.
+          </div>
+          <div id="userList"></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-audit-log">
+        <div class="page-head">
+          <div class="page-title">AUDIT LOG<span class="sub">RIWAYAT AKSI KRITIS SUPERVISOR</span></div>
+        </div>
+        <div class="card">
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>WAKTU</th><th>AKTOR</th><th>AKSI</th><th>TARGET</th><th>DETAIL</th></tr></thead>
+              <tbody id="auditLogTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-office-checkin">
+        <div class="page-head">
+          <div class="page-title">ABSENSI OFFICE<span class="sub" id="officeWhInfo">JAM KERJA — MEMUAT...</span></div>
+        </div>
+        <div class="grid" style="grid-template-columns:1fr 1fr">
+          <div class="checkin-panel">
+            <div class="mono small">WAKTU SEKARANG</div>
+            <div class="clock" id="liveClock">00:00:00</div>
+            <div class="date-txt" id="liveDate">—</div>
+            <div class="row" style="justify-content:center;flex-wrap:wrap;gap:8px">
+              <button class="btn btn-green big-btn" onclick="doCheckin('in')"><span class="material-symbols-rounded">login</span> CHECK-IN</button>
+              <button class="btn btn-orange big-btn" onclick="doCheckin('out')"><span class="material-symbols-rounded">logout</span> CHECK-OUT</button>
+            </div>
+            <div class="status-line">
+              <div class="tag hadir" id="checkinStatus">BELUM ABSEN</div>
+              <div class="tag" id="overtimeTag" style="display:none">LEMBUR</div>
+            </div>
+          </div>
+          <div class="card">
+            <h3><span class="material-symbols-rounded">today</span> STATUS HARI INI</h3>
+            <table>
+              <tr><td class="small">NAMA</td><td><b id="myNameDisplay">Budi Santoso</b></td></tr>
+              <tr><td class="small">USERNAME</td><td class="mono" id="myUserDisplay">budi.office</td></tr>
+              <tr><td class="small">CHECK-IN</td><td class="mono" id="myCheckin">—</td></tr>
+              <tr><td class="small">CHECK-OUT</td><td class="mono" id="myCheckout">—</td></tr>
+              <tr><td class="small">TOTAL JAM</td><td class="mono" id="myTotal">0 jam</td></tr>
+              <tr><td class="small">LEMBUR</td><td class="mono" id="myOvertime">0 jam</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px">
+            <h3 style="margin:0"><span class="material-symbols-rounded">history</span> REKAP ABSENSI BULAN INI</h3>
+            <div class="month-picker-wrap">
+              <button class="btn btn-ghost btn-sm" id="myMonthPickerBtn" onclick="toggleMyMonthPicker()"><span class="material-symbols-rounded">calendar_month</span> <span id="myMonthPickerLabel">BULAN INI</span></button>
+              <div class="month-picker-popup" id="myMonthPickerPopup">
+                <div class="small" style="font-weight:700;margin-bottom:8px">PILIH BULAN</div>
+                <div class="month-picker-grid" id="myMonthPickerGrid"></div>
+              </div>
+            </div>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>TANGGAL</th><th>MASUK</th><th>PULANG</th><th>TOTAL</th><th>LEMBUR</th><th>STATUS</th></tr></thead>
+              <tbody id="myHistory"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-office-izin">
+        <div class="page-head">
+          <div class="page-title">PENGAJUAN IZIN / CUTI<span class="sub">AJUKAN IZIN, CUTI, ATAU SAKIT</span></div>
+          <button class="btn btn-pink" onclick="openModal('modalIzin')"><span class="material-symbols-rounded">add</span> AJUKAN BARU</button>
+        </div>
+        <div id="myIzinList"></div>
+      </section>
+
+      <section class="page" id="page-office-quest">
+        <div class="page-head">
+          <div class="page-title">QUEST SAYA<span class="sub">TUGAS DARI ADMIN/SUPERVISOR · UPLOAD FOTO SAAT SELESAI</span></div>
+        </div>
+        <div id="myQuestList"></div>
+      </section>
+
+      <section class="page" id="page-host-checkin">
+        <div class="page-head">
+          <div class="page-title">DASHBOARD HOST LIVE<span class="sub">JADWAL & SESI LIVE ANDA</span></div>
+        </div>
+        
+        <div class="card">
+          <h3><span class="material-symbols-rounded">event</span> JADWAL LIVE SAYA</h3>
+          <div id="hostMySchedule" style="margin-bottom:10px"></div>
+        </div>
+
+        <div class="grid" style="grid-template-columns:1fr 1fr">
+          <div class="checkin-panel">
+            <div class="mono small">WAKTU SEKARANG</div>
+            <div class="clock" id="liveClockHost">00:00:00</div>
+            <div class="date-txt" id="liveDateHost">—</div>
+            <div class="row" style="justify-content:center">
+              <button class="btn btn-green big-btn" onclick="hostAction('in')"><span class="material-symbols-rounded">login</span> CHECK-IN</button>
+              <button class="btn btn-blue big-btn" onclick="hostAction('break')"><span class="material-symbols-rounded">coffee</span> ISTIRAHAT</button>
+              <button class="btn btn-orange big-btn" onclick="hostAction('out')"><span class="material-symbols-rounded">logout</span> CHECK-OUT</button>
+            </div>
+            <div class="status-line">
+              <div class="tag hadir" id="hostStatus">BELUM LIVE</div>
+            </div>
+          </div>
+          <div class="card">
+            <h3><span class="material-symbols-rounded">timer</span> SESI LIVE HARI INI</h3>
+            <div class="session-card" style="box-shadow:none;border:2px solid var(--ink);margin-bottom:10px">
+              <h4><span class="material-symbols-rounded">wb_sunny</span> SESI 1</h4>
+              <div class="session-meta" id="hostS1">00:00:00 / 03:00:00</div>
+              <div class="progress"><span id="hostS1P" style="width:0%"></span></div>
+            </div>
+            <div class="session-card" style="box-shadow:none;border:2px solid var(--ink)">
+              <h4><span class="material-symbols-rounded">nights_stay</span> SESI 2</h4>
+              <div class="session-meta" id="hostS2">00:00:00 / 03:00:00</div>
+              <div class="progress"><span id="hostS2P" style="width:0%"></span></div>
+            </div>
+            <div class="sep"></div>
+            <div class="row" style="justify-content:space-between">
+              <div><div class="small">TOTAL LIVE</div><b class="mono" id="hostTotalLive">0j 0m</b></div>
+              <div><div class="small">LEMBUR</div><b class="mono" id="hostOvertime">0j 0m</b></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3><span class="material-symbols-rounded">history</span> HISTORY CEK-IN / ISTIRAHAT</h3>
+          <table>
+            <thead><tr><th>TANGGAL</th><th>WAKTU</th><th>AKTIVITAS</th><th>DURASI SESI</th></tr></thead>
+            <tbody id="hostHistory"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="page" id="page-todo">
+        <div class="page-head">
+          <div class="page-title">TO-DO LIST<span class="sub">DAFTAR TUGAS HARIAN ANDA</span></div>
+          <div id="todoActions"></div>
+        </div>
+        <div class="toolbar">
+          <div class="tabs" id="todoFilterTabs">
+            <button class="active" data-filter="all">SEMUA</button>
+            <button data-filter="pending">BELUM SELESAI</button>
+            <button data-filter="done">SELESAI</button>
+          </div>
+          <div class="row" style="gap:6px;margin-left:auto">
+            <button class="btn btn-red btn-sm" onclick="deleteCompletedTodos()"><span class="material-symbols-rounded" style="font-size:16px">delete_sweep</span> HAPUS SELESAI</button>
+            <button class="btn btn-red btn-sm" onclick="deleteSelectedTodos()"><span class="material-symbols-rounded" style="font-size:16px">delete</span> HAPUS TERPILIH</button>
+          </div>
+        </div>
+        <div id="todoList"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <b><span class="material-symbols-rounded">notifications</span> Notifikasi</b>
+    <div class="row" style="gap:6px">
+      <button class="icon-btn" onclick="clearNotif()" title="Hapus Semua"><span class="material-symbols-rounded">delete_sweep</span></button>
+      <button class="icon-btn" onclick="toggleDrawer()"><span class="material-symbols-rounded">close</span></button>
+    </div>
+  </div>
+  <div class="drawer-body" id="notifList"></div>
+</div>
+
+<div class="modal-wrap" id="modalIzin">
+  <div class="modal">
+    <button class="close-x" onclick="closeModal('modalIzin')">×</button>
+    <h3><span class="material-symbols-rounded">event_available</span> PENGAJUAN BARU</h3>
+    <div class="field"><label>JENIS</label>
+      <select id="izinJenis"><option>IZIN</option><option>CUTI</option><option>SAKIT</option><option>TIDAK HADIR</option></select>
+    </div>
+    <div class="grid grid-2">
+      <div class="field"><label>DARI TANGGAL</label><input type="date" value="2025-02-15"></div>
+      <div class="field"><label>SAMPAI TANGGAL</label><input type="date" value="2025-02-15"></div>
+    </div>
+    <div class="field"><label>ALASAN</label><textarea id="izinAlasan" rows="3" placeholder="TULISKAN ALASAN..."></textarea></div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('modalIzin')">BATAL</button>
+      <button class="btn btn-pink" onclick="submitIzin()"><span class="material-symbols-rounded">send</span> AJUKAN</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-wrap" id="modalAddQuest">
+  <div class="modal">
+    <button class="close-x" onclick="closeModal('modalAddQuest')">×</button>
+    <h3><span class="material-symbols-rounded">add_task</span> BUAT QUEST BARU</h3>
+    <div class="field"><label>JUDUL QUEST</label><input id="questJudul" placeholder="MISAL: REKAP LAPORAN PENJUALAN"></div>
+    <div class="field"><label>DESKRIPSI</label><textarea id="questDesk" rows="3" placeholder="DETAIL PEKERJAAN..."></textarea></div>
+    <div class="field"><label>TUGASKAN KE</label>
+      <select id="questTarget"></select>
+    </div>
+    <div class="field"><label>DEADLINE</label><input type="date" value="2025-02-20"></div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('modalAddQuest')">BATAL</button>
+      <button class="btn btn-pink" onclick="addQuest()"><span class="material-symbols-rounded">check</span> BUAT</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-wrap" id="modalReviewQuest">
+  <div class="modal">
+    <button class="close-x" onclick="closeModal('modalReviewQuest')">×</button>
+    <h3><span class="material-symbols-rounded">visibility</span> DETAIL QUEST</h3>
+    <div id="reviewQuestContent"></div>
+    <div class="sep"></div>
+    <div class="field"><label>UBAH STATUS</label>
+      <select id="reviewQuestStatus">
+        <option value="wait">BELUM SELESAI</option>
+        <option value="progress">MENUNGGU REVIEW</option>
+        <option value="done">DONE (SELESAI)</option>
+      </select>
+    </div>
+    <div class="field"><label>FEEDBACK ADMIN/SUPERVISOR</label><textarea id="reviewQuestFeedback" rows="2" placeholder="BERIKAN CATATAN..."></textarea></div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('modalReviewQuest')">TUTUP</button>
+      <button class="btn btn-green" onclick="saveQuestReview()"><span class="material-symbols-rounded">save</span> SIMPAN PERUBAHAN</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-wrap" id="modalAddUser">
+  <div class="modal">
+    <button class="close-x" onclick="closeModal('modalAddUser')">×</button>
+    <h3><span class="material-symbols-rounded">person_add</span> TAMBAH USER BARU</h3>
+    <div class="grid grid-2">
+      <div class="field"><label>NAMA LENGKAP</label><input id="addUserName" placeholder="NAMA LENGKAP"></div>
+      <div class="field"><label>USERNAME</label><input id="addUserUsername" placeholder="USERNAME"></div>
+      <div class="field"><label>PASSWORD</label><input id="addUserPassword" type="password" placeholder="PASSWORD"></div>
+      <div class="field"><label>ROLE AWAL</label>
+        <select id="addUserRole"><option value="office">OFFICE</option><option value="host">HOST LIVE</option></select>
+      </div>
+    </div>
+    <div class="small mono" style="margin-bottom:10px">* ROLE ADMIN HANYA BISA DIBERIKAN OLEH SUPERVISOR SETELAH USER TERDAFTAR.</div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('modalAddUser')">BATAL</button>
+      <button class="btn btn-pink" onclick="addUser()"><span class="material-symbols-rounded">save</span> SIMPAN</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-wrap" id="modalAddSchedule">
+  <div class="modal">
+    <button class="close-x" onclick="closeModal('modalAddSchedule')">×</button>
+    <h3><span class="material-symbols-rounded">event</span> TAMBAH / UBAH JADWAL LIVE</h3>
+    <div class="field"><label>HOST</label>
+      <select id="scheduleHost"></select>
+    </div>
+    <div class="field"><label>SESI</label>
+      <select id="scheduleSesi">
+        <option value="1">SESI 1 (09:00 – 12:00)</option>
+        <option value="2">SESI 2 (13:00 – 16:00)</option>
+      </select>
+    </div>
+    <div class="field"><label>TANGGAL</label><input type="date" id="scheduleDate" value="2025-02-15"></div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('modalAddSchedule')">BATAL</button>
+      <button class="btn btn-pink" onclick="addSchedule()"><span class="material-symbols-rounded">save</span> SIMPAN</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-wrap" id="modalUploadPhoto">
+  <div class="modal">
+    <button class="close-x" onclick="closeModal('modalUploadPhoto')">×</button>
+    <h3><span class="material-symbols-rounded">photo_camera</span> UPLOAD HASIL KERJA</h3>
+    <div class="field"><label>FOTO BUKTI</label><input type="file" accept="image/*"></div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('modalUploadPhoto')">BATAL</button>
+      <button class="btn btn-green" onclick="submitUploadPhoto()"><span class="material-symbols-rounded">upload</span> KIRIM</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-wrap" id="modalRegister">
+  <div class="modal">
+    <button class="close-x" onclick="closeModal('modalRegister')">×</button>
+    <h3><span class="material-symbols-rounded">person_add</span> DAFTAR AKUN BARU</h3>
+    <div class="field"><label>NAMA LENGKAP</label><input id="regName" placeholder="NAMA LENGKAP"></div>
+    <div class="field"><label>USERNAME</label><input id="regUsername" placeholder="USERNAME" onkeydown="if(event.key==='Enter')doRegister()"></div>
+    <div class="field"><label>PASSWORD</label><input type="password" id="regPassword" placeholder="MIN. 6 KARAKTER" onkeydown="if(event.key==='Enter')doRegister()"></div>
+    <div class="field"><label>ROLE</label>
+      <select id="regRole"><option value="office">OFFICE</option><option value="host">HOST LIVE</option></select>
+    </div>
+    <div class="small" style="margin-bottom:14px;padding:8px;background:#FFD93D33;border:2px dashed var(--ink)">AKUN ANDA AKAN MENUNGGU Persetujuan Supervisor sebelum bisa login.</div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('modalRegister')">BATAL</button>
+      <button class="btn btn-pink" onclick="doRegister()"><span class="material-symbols-rounded">check</span> DAFTAR</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-wrap" id="modalForgotPass">
+  <div class="modal">
+    <button class="close-x" onclick="closeModal('modalForgotPass')">×</button>
+    <h3><span class="material-symbols-rounded">lock_reset</span> LUPA PASSWORD</h3>
+    <div class="small" style="margin-bottom:14px">Untuk mereset password, hubungi <b>Supervisor</b> atau <b>Admin</b> perusahaan Anda. Mereka bisa mengatur ulang password akun Anda melalui panel <b>Kelola User</b>.</div>
+    <div style="padding:14px;background:#fff;border:3px solid var(--ink);margin-bottom:14px">
+      <div class="small" style="margin-bottom:8px;font-weight:700">LANGKAH:</div>
+      <div class="small" style="margin-bottom:4px">1. Buka panel Supervisor/Admin</div>
+      <div class="small" style="margin-bottom:4px">2. Masuk ke menu <b>KELOLA USER</b></div>
+      <div class="small" style="margin-bottom:4px">3. Cari akun Anda</div>
+      <div class="small">4. Supervisor dapat membuat ulang akun dengan password baru</div>
+    </div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('modalForgotPass')">TUTUP</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-wrap" id="modalResetPass">
+  <div class="modal">
+    <button class="close-x" onclick="closeModal('modalResetPass')">×</button>
+    <h3><span class="material-symbols-rounded">lock_reset</span> RESET PASSWORD</h3>
+    <div class="small" style="margin-bottom:14px">Reset password untuk: <b id="resetPassUser">—</b></div>
+    <div class="field"><label>PASSWORD BARU</label><input type="password" id="resetPassNew" placeholder="MIN. 6 KARAKTER"></div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('modalResetPass')">BATAL</button>
+      <button class="btn btn-pink" onclick="doResetPassword()"><span class="material-symbols-rounded">save</span> SIMPAN</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-wrap" id="modalProfile">
+  <div class="modal">
+    <button class="close-x" onclick="closeModal('modalProfile')">×</button>
+    <h3><span class="material-symbols-rounded">person</span> PROFIL SAYA</h3>
+    <div class="profile-header">
+      <div class="profile-avatar" id="profileAvatar">S</div>
+      <div>
+        <div id="profileName" style="font-weight:700;font-size:16px;text-transform:uppercase">—</div>
+        <div class="mono small" id="profileRole">—</div>
+      </div>
+    </div>
+    <div class="sep"></div>
+    <div class="field"><label>NOMOR PONSEL / WHATSAPP</label><input type="text" id="profilePhone" placeholder="MISAL: 081234567890"></div>
+    <div class="field"><label>EMAIL</label><input type="email" id="profileEmail" placeholder="MISAL: nama@email.com"></div>
+    <div class="field"><label>BIODATA</label><textarea id="profileBiodata" rows="3" placeholder="CERITAKAN TENTANG ANDA..."></textarea></div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('modalProfile')">TUTUP</button>
+      <button class="btn btn-pink" onclick="saveProfile()"><span class="material-symbols-rounded">save</span> SIMPAN</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-wrap" id="modalUserProfile">
+  <div class="modal">
+    <button class="close-x" onclick="closeModal('modalUserProfile')">×</button>
+    <h3><span class="material-symbols-rounded">person</span> PROFIL KARYAWAN</h3>
+    <div class="profile-header">
+      <div class="profile-avatar" id="viewProfileAvatar">S</div>
+      <div>
+        <div id="viewProfileName" style="font-weight:700;font-size:16px;text-transform:uppercase">—</div>
+        <div class="mono small" id="viewProfileRole">—</div>
+      </div>
+    </div>
+    <div class="sep"></div>
+    <table>
+      <tr><td class="small">NAMA</td><td><b id="viewProfileFullName">—</b></td></tr>
+      <tr><td class="small">USERNAME</td><td class="mono" id="viewProfileUsername">—</td></tr>
+      <tr><td class="small">ROLE</td><td class="mono" id="viewProfileRoleText">—</td></tr>
+      <tr><td class="small">NO. PONSEL</td><td class="mono" id="viewProfilePhone">—</td></tr>
+      <tr><td class="small">EMAIL</td><td class="mono" id="viewProfileEmail">—</td></tr>
+      <tr><td class="small">BIODATA</td><td id="viewProfileBiodata">—</td></tr>
+    </table>
+    <div class="row" style="justify-content:flex-end;margin-top:14px">
+      <button class="btn btn-ghost" onclick="closeModal('modalUserProfile')">TUTUP</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-wrap" id="modalAddTodo">
+  <div class="modal">
+    <button class="close-x" onclick="closeModal('modalAddTodo')">×</button>
+    <h3><span class="material-symbols-rounded">checklist</span> TAMBAH TO-DO</h3>
+    <div class="field"><label>JUDUL</label><input id="todoTitle" placeholder="MISAL: Selesaikan laporan penjualan"></div>
+    <div class="field"><label>DESKRIPSI (OPSIONAL)</label><textarea id="todoDesc" rows="3" placeholder="DETAIL PEKERJAAN..."></textarea></div>
+    <div class="field"><label>GAMBAR (OPSIONAL)</label><input type="file" id="todoImage" accept="image/*"></div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('modalAddTodo')">BATAL</button>
+      <button class="btn btn-pink" onclick="addTodo()"><span class="material-symbols-rounded">check</span> SIMPAN</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/screenRegistry.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
+
+

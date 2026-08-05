@@ -1,0 +1,26 @@
+{
+  "name": "absenku",
+  "version": "2.0.0",
+  "description": "ABSENKU - Sistem absensi kantor (Bun runtime)",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "bun backend/server.js",
+    "dev": "bun --watch backend/server.js",
+    "seed": "bun run seed.js"
+  },
+  "keywords": [
+    "absensi",
+    "office",
+    "host",
+    "web",
+    "bun"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.2.0"
+  }
+}

@@ -171,16 +171,19 @@ router.delete('/users/:id', auth, supervisorOnly, (req, res) => {
   if (user.role === 'supervisor') return res.status(400).json({ error: 'Cannot delete supervisor' });
 
   const uid = req.params.id;
-  const cleanup = db.transaction(() => {
+  const cleanup = () => {
     db().query('DELETE FROM session_logs WHERE user_id = ?').run(uid);
     db().query('DELETE FROM quests WHERE assigned_to = ?').run(uid);
     db().query('DELETE FROM leave_requests WHERE user_id = ?').run(uid);
     db().query('DELETE FROM attendance WHERE user_id = ?').run(uid);
+    db().query('DELETE FROM todos WHERE user_id = ?').run(uid);
     db().query('DELETE FROM schedules WHERE host_id = ?').run(uid);
     db().query('DELETE FROM notifications WHERE recipient = ?').run(user.username);
     db().query('DELETE FROM users WHERE id = ?').run(uid);
-  });
-  cleanup();
+  };
+  db().exec('BEGIN');
+  try { cleanup(); db().exec('COMMIT'); }
+  catch (e) { db().exec('ROLLBACK'); throw e; }
   logAudit(req.user.username, 'delete_user', user.username);
   res.json({ ok: true });
 });

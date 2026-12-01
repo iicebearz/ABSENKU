@@ -580,14 +580,14 @@ async function renderTelat() {
       <tr><td>${i + 1}</td><td class="mono">${esc(t.username)}</td><td>${esc(t.name)}</td>
       <td class="mono">${esc(t.check_in)}</td><td class="mono">${t.late_minutes} menit</td>
       <td><span class="tag telat">TELAT</span></td>
-      <td><button class="btn btn-pink btn-sm" onclick="sendWarning(${t.user_id}, ${JSON.stringify(t.name)}, ${t.late_minutes})"><span class="material-symbols-rounded" style="font-size:14px">send</span> PERINGATAN</button></td></tr>`
+      <td><button class="btn btn-pink btn-sm" onclick="sendWarning(${t.user_id}, ${t.late_minutes})"><span class="material-symbols-rounded" style="font-size:14px">send</span> PERINGATAN</button></td></tr>`
     ).join('') || '<tr><td colspan="7" class="small" style="text-align:center">Tidak ada karyawan terlambat hari ini</td></tr>';
   } catch (e) {
     showToast('Gagal memuat data: ' + e.message);
   }
 }
 
-async function sendWarning(userId, name, lateMin) {
+async function sendWarning(userId, lateMin) {
   try {
     await api('/notifications/custom', {
       method: 'POST',
@@ -597,7 +597,7 @@ async function sendWarning(userId, name, lateMin) {
         message: `Anda terlambat ${lateMin} menit hari ini. Harap lebih tepat waktu.`
       }
     });
-    showToast('Peringatan terkirim ke ' + name);
+    showToast('Peringatan terkirim');
   } catch (e) {
     showToast('Gagal mengirim: ' + e.message);
   }
@@ -635,13 +635,62 @@ async function saveWorkHours() {
 
 // ── OFFICE LOCATION ──
 
+let officeMap = null, officeMarker = null, officeCircle = null;
+
+function updateOfficeCircle() {
+  if (!officeCircle || !officeMarker) return;
+  const radius = parseInt(document.getElementById('officeLocRadius').value) || 100;
+  officeCircle.setRadius(radius);
+  officeCircle.setLatLng(officeMarker.getLatLng());
+}
+
+function syncOfficeMapFromInputs() {
+  if (!officeMap) return;
+  const lat = parseFloat(document.getElementById('officeLocLat').value);
+  const lng = parseFloat(document.getElementById('officeLocLng').value);
+  if (isNaN(lat) || isNaN(lng)) return;
+  officeMarker.setLatLng([lat, lng]);
+  officeCircle.setLatLng([lat, lng]);
+  officeMap.setView([lat, lng]);
+}
+
+function initOfficeMap(lat, lng) {
+  if (!window.L || officeMap) return;
+  officeMap = L.map('officeMap').setView([lat, lng], 16);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    subdomains: 'abcd', maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin'
+  }).addTo(officeMap);
+  officeMarker = L.marker([lat, lng], { draggable: true }).addTo(officeMap);
+  officeCircle = L.circle([lat, lng], {
+    radius: parseInt(document.getElementById('officeLocRadius').value) || 100
+  }).addTo(officeMap);
+  officeMap.on('click', e => {
+    officeMarker.setLatLng(e.latlng);
+    officeCircle.setLatLng(e.latlng);
+    document.getElementById('officeLocLat').value = e.latlng.lat.toFixed(6);
+    document.getElementById('officeLocLng').value = e.latlng.lng.toFixed(6);
+  });
+  officeMarker.on('dragend', () => {
+    const p = officeMarker.getLatLng();
+    officeCircle.setLatLng(p);
+    document.getElementById('officeLocLat').value = p.lat.toFixed(6);
+    document.getElementById('officeLocLng').value = p.lng.toFixed(6);
+  });
+}
+
 async function renderOfficeLocation() {
   try {
     const data = await api('/office-location');
     document.getElementById('officeLocName').value = data.name || 'Kantor Pusat';
-    document.getElementById('officeLocLat').value = data.latitude || '';
-    document.getElementById('officeLocLng').value = data.longitude || '';
+    const lat = parseFloat(data.latitude) || -6.2088;
+    const lng = parseFloat(data.longitude) || 106.8456;
+    document.getElementById('officeLocLat').value = lat.toFixed(6);
+    document.getElementById('officeLocLng').value = lng.toFixed(6);
     document.getElementById('officeLocRadius').value = data.radius_meters || 100;
+    initOfficeMap(lat, lng);
+    syncOfficeMapFromInputs();
+    setTimeout(() => officeMap?.invalidateSize(), 0);
   } catch (e) {
     showToast('Gagal memuat lokasi: ' + e.message);
   }
@@ -705,14 +754,14 @@ function filterUsers() {
       </div>
       <div class="actions">
         <span class="tag ${u.active ? 'hadir' : 'alpha'}">${u.active ? 'Aktif' : 'Nonaktif'}</span>
-        <button class="btn btn-purple btn-sm" onclick="openResetPassword(${u.id},${JSON.stringify(u.username)})" title="Reset Password">
+        <button class="btn btn-purple btn-sm" onclick="openResetPassword(${u.id})" title="Reset Password">
           <span class="material-symbols-rounded" style="font-size:14px">lock_reset</span>
         </button>
         <button class="btn ${u.is_admin ? 'btn-red' : 'btn-blue'} btn-sm" onclick="toggleAdmin(${u.id})">
           <span class="material-symbols-rounded" style="font-size:14px">${u.is_admin ? 'shield_person' : 'verified_user'}</span>
           ${u.is_admin ? 'Cabut Admin' : 'Jadikan Admin'}
         </button>
-        <button class="btn btn-red btn-sm" onclick="deleteUser(${u.id},${JSON.stringify(u.username)})"><span class="material-symbols-rounded" style="font-size:14px">delete</span></button>
+        <button class="btn btn-red btn-sm" onclick="deleteUser(${u.id})" title="Hapus"><span class="material-symbols-rounded" style="font-size:14px">delete</span></button>
         <label class="switch"><input type="checkbox" ${u.active ? 'checked' : ''} onchange="toggleUser(${u.id})"><span class="sl"></span></label>
       </div>
     </div>`).join('') || '<div class="small">Tidak ada user ditemukan.</div>';
@@ -739,9 +788,9 @@ async function bulkSetActive(active) {
 }
 
 let resetPassUserId = null;
-function openResetPassword(id, username) {
+function openResetPassword(id) {
   resetPassUserId = id;
-  document.getElementById('resetPassUser').textContent = username;
+  document.getElementById('resetPassUser').textContent = allUsers.find(x => x.id === id)?.username || '';
   document.getElementById('resetPassNew').value = '';
   openModal('modalResetPass');
 }
@@ -781,8 +830,9 @@ async function toggleUser(id) {
   }
 }
 
-async function deleteUser(id, username) {
+async function deleteUser(id) {
   if (currentUser.role !== 'supervisor') { showToast('Akses ditolak'); return; }
+  const username = allUsers.find(x => x.id === id)?.username || '';
   if (!confirm('Hapus user "' + username + '"?')) return;
   try {
     await api('/users/' + id, { method: 'DELETE' });
